@@ -1,376 +1,254 @@
-
 <!doctype html>
 <html lang="hi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10452f">
-<title>KISHAN FARMING PGM | Admin Management App</title>
+<title>KISHAN FARMING PGM | Farm Management</title>
 <link rel="manifest" href="manifest.json">
-
 <style>
-:root {
- --green:#10452f;
- --green2:#1d7048;
- --pale:#edf6ef;
- --line:#dce8de;
- --ink:#17251d;
- --muted:#66766b;
- --red:#b42318;
+:root{
+ --green:#10452f;--green2:#1d7048;--green3:#2f8b57;
+ --pale:#edf6ef;--line:#dce8de;--ink:#17251d;
+ --muted:#66766b;--red:#b42318;--gold:#f2c94c;
 }
-* {box-sizing:border-box}
-body {
- margin:0;
- background:#f3f7f3;
- color:var(--ink);
- font:15px system-ui,-apple-system,Segoe UI,sans-serif;
+*{box-sizing:border-box}
+body{margin:0;background:#f3f7f3;color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+.hidden{display:none!important}
+header.topbar{
+ min-height:88px;background:linear-gradient(115deg,#092f21,#1d7048);
+ color:white;padding:12px 22px;display:flex;align-items:center;gap:15px;
+ box-shadow:0 3px 15px #102e1d30;
 }
-header {
- background:linear-gradient(115deg,#0b3525,#1d7048);
- color:white;
- padding:20px 22px;
+.logo{width:62px;height:62px;object-fit:cover;border-radius:50%;background:white;border:3px solid #f4d66b}
+.brand{font-size:clamp(19px,3vw,29px);font-weight:900;letter-spacing:.3px}
+.sub{color:#d9efdf;font-size:13px}
+.top-tagline{margin-left:auto;text-align:right;color:#f5e8a9;font-weight:700;font-style:italic}
+.wrap{max-width:1500px;margin:auto;padding:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 5px 18px #183d2510}
+h2{font-size:18px;margin:0 0 12px;color:var(--green)}
+h3{color:var(--green)}
+label{display:block;font-size:13px;font-weight:750;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd9ce;border-radius:10px;font:inherit;background:white}
+textarea{min-height:75px}
+button{border:0;border-radius:10px;padding:12px 16px;background:var(--green2);color:white;font-weight:750;font:inherit;cursor:pointer}
+button:hover{filter:brightness(1.06)}
+.secondary{background:#e8f2ea;color:var(--green)}
+.danger{background:#fff0ee;color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:var(--pale);border:1px solid var(--line);border-radius:13px;padding:13px}
+.metric span{font-size:12px;color:var(--muted)}
+.metric strong{display:block;font-size:clamp(18px,3vw,24px);margin-top:5px;color:var(--green)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e8eee9}
+.muted{color:var(--muted);font-size:13px}
+.notice{background:#fff7df;color:#76530b;padding:11px;border-radius:10px;font-size:13px}
+.small{font-size:12px}.ok{color:#17683a}.err{color:#b42318}
+.actionline{display:flex;gap:8px;flex-wrap:wrap}.actionline button{flex:1}
+#login{max-width:480px;margin:34px auto}
+.login-logo{display:block;width:100px;height:100px;object-fit:cover;border-radius:50%;margin:0 auto 12px;border:4px solid #e4f0e6}
+#login h2{text-align:center}
+#app{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;max-width:1500px;margin:18px auto;padding:0 18px}
+.sidebar{background:linear-gradient(180deg,#0b3525,#145538);border-radius:18px;color:white;padding:16px 12px;min-height:calc(100vh - 125px);position:sticky;top:14px;align-self:start;display:flex;flex-direction:column}
+.side-brand{display:flex;align-items:center;gap:10px;padding:5px 6px 18px;border-bottom:1px solid #ffffff26;margin-bottom:14px}
+.side-brand img{width:46px;height:46px;border-radius:50%;background:white;object-fit:cover}
+.side-brand strong{font-size:13px;line-height:1.25}
+.side-label{font-size:10px;letter-spacing:1.4px;color:#b8d8c4;padding:6px 10px}
+.tabs{display:flex;flex-direction:column;gap:6px}
+.tabs button{width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:transparent;color:#e9f5ed;padding:12px 13px;font-size:14px;border-radius:10px}
+.tabs button .nav-icon{width:22px;text-align:center;font-size:17px}
+.tabs button:hover{background:#ffffff18}
+.tabs button.active{background:#2c8954;color:white;box-shadow:inset 3px 0 #f2cf55}
+.side-foot{margin-top:auto;padding:18px 10px 5px;color:#f2d66c;font-size:12px;line-height:1.6;font-style:italic}
+.main-area{min-width:0}
+.app-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mobile-menu{display:none;background:#e7f1e9;color:var(--green)}
+.tab{min-width:0}
+.tab .two>div{min-width:0}
+@media(max-width:900px){
+ #app{grid-template-columns:215px minmax(0,1fr);gap:12px;padding:0 12px}
+ .sidebar{padding:12px 8px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .top-tagline{display:none}
 }
-.brand {font-size:clamp(20px,4vw,30px);font-weight:900}
-.sub {color:#d9efdf;font-size:13px}
-.wrap {max-width:1150px;margin:auto;padding:16px}
-.panel {
- background:white;
- border:1px solid var(--line);
- border-radius:16px;
- padding:16px;
- margin:14px 0;
- box-shadow:0 5px 18px #183d2510;
-}
-.hidden {display:none!important}
-h2 {font-size:18px;margin:0 0 12px;color:var(--green)}
-label {display:block;font-size:13px;font-weight:750;margin:10px 0 5px}
-input,select,textarea {
- width:100%;padding:12px;
- border:1px solid #cbd9ce;
- border-radius:10px;font:inherit;background:white;
-}
-textarea {min-height:75px}
-button {
- border:0;border-radius:10px;padding:12px 16px;
- background:var(--green2);color:white;
- font-weight:750;font:inherit;cursor:pointer;
-}
-.secondary {background:#e8f2ea;color:var(--green)}
-.danger {background:#fff0ee;color:var(--red)}
-.grid {
- display:grid;
- grid-template-columns:repeat(4,minmax(0,1fr));
- gap:10px;
-}
-.two {
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:10px;
-}
-.metric {
- background:var(--pale);
- border:1px solid var(--line);
- border-radius:13px;padding:13px;
-}
-.metric span {font-size:12px;color:var(--muted)}
-.metric strong {
- display:block;font-size:clamp(18px,3vw,24px);
- margin-top:5px;color:var(--green);
-}
-.tabs {display:flex;gap:7px;overflow:auto;padding:3px 0 8px}
-.tabs button {
- white-space:nowrap;font-size:13px;
- background:#e7efe8;color:var(--green);
-}
-.tabs button.active {background:var(--green);color:white}
-.row {
- display:flex;justify-content:space-between;
- align-items:center;gap:12px;
- padding:10px 0;border-bottom:1px solid #e8eee9;
-}
-.muted {color:var(--muted);font-size:13px}
-.notice {
- background:#fff7df;color:#76530b;
- padding:11px;border-radius:10px;font-size:13px;
-}
-.small {font-size:12px}
-.ok {color:#17683a}
-.err {color:#b42318}
-.actionline {display:flex;gap:8px;flex-wrap:wrap}
-.actionline button {flex:1}
-@media(max-width:760px) {
- .grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:520px) {
- .wrap {padding:10px}
- .two {grid-template-columns:1fr}
- .panel {padding:13px}
- .grid {gap:8px}
+@media(max-width:680px){
+ header.topbar{padding:10px 13px;min-height:72px}
+ .logo{width:48px;height:48px}
+ .sub{font-size:11px}
+ #app{display:block;padding:0 10px;margin:10px auto}
+ .sidebar{display:none;position:fixed;z-index:100;left:10px;top:82px;bottom:10px;width:min(285px,84vw);min-height:0;overflow:auto;box-shadow:0 10px 40px #0005}
+ #app.sidebar-open .sidebar{display:flex}
+ .mobile-menu{display:inline-flex;align-items:center;gap:7px}
+ .app-head{flex-wrap:wrap}
+ .main-area{width:100%}
+ .two{grid-template-columns:1fr}
+ .panel{padding:13px}
+ .wrap{padding:10px}
 }
 </style>
 </head>
-
 <body>
-
-<header>
- <div class="brand">🌿 KISHAN FARMING PGM</div>
- <div class="sub">Professional Farm Management System • Hajipur, Bihar</div>
+<header class="topbar">
+ <img class="logo" src="farm-logo.png" alt="KISHAN FARMING PGM Logo">
+ <div>
+  <div class="brand">KISHAN FARMING PGM</div>
+  <div class="sub">Professional Farm Management System • Hajipur, Bihar</div>
+ </div>
+ <div class="top-tagline">Grow Together...<br>Prosper Together...</div>
 </header>
 
 <main class="wrap">
-
-<!-- ADMIN LOGIN -->
 <section id="login" class="panel">
+ <img class="login-logo" src="farm-logo.png" alt="Farm Logo">
  <h2>🔐 Admin Login</h2>
- <p class="muted">KISHAN FARMING PGM Management App में आपका स्वागत है।</p>
-
+ <p class="muted" style="text-align:center">KISHAN FARMING PGM Management App में आपका स्वागत है।</p>
  <label>Admin Username</label>
  <input id="username" placeholder="admin" autocomplete="username">
-
  <label>Password</label>
  <input id="password" type="password" placeholder="अपना Admin Password" autocomplete="current-password">
-
- <button id="loginBtn">Admin Login करें</button>
+ <button id="loginBtn" style="width:100%;margin-top:14px">Admin Login करें</button>
  <p id="loginMsg" class="small"></p>
-
- <div class="notice">
- केवल अधिकृत Admin ही लॉगिन करें।
- अपना Password किसी के साथ साझा न करें।
- </div>
+ <div class="notice">केवल अधिकृत Admin ही लॉगिन करें। अपना Password किसी के साथ साझा न करें।</div>
 </section>
+</main>
 
-<!-- DASHBOARD -->
 <section id="app" class="hidden">
+ <aside class="sidebar">
+  <div class="side-brand">
+   <img src="farm-logo.png" alt="Farm Logo">
+   <strong>KISHAN FARMING PGM<br><span style="color:#c5e4cf;font-weight:400">Management Menu</span></strong>
+  </div>
+  <div class="side-label">MAIN MENU</div>
+  <nav class="tabs">
+   <button class="active" data-tab="dashboard"><span class="nav-icon">🏠</span>Dashboard</button>
+   <button data-tab="partners"><span class="nav-icon">👥</span>Partners</button>
+   <button data-tab="accounts"><span class="nav-icon">💰</span>Accounts</button>
+   <button data-tab="staff"><span class="nav-icon">👨‍🌾</span>Staff Salary</button>
+   <button data-tab="birds"><span class="nav-icon">🐓</span>Bird Stock</button>
+   <button data-tab="feed"><span class="nav-icon">🌾</span>Feed Stock</button>
+   <button data-tab="mortality"><span class="nav-icon">📋</span>Mortality</button>
+   <button data-tab="records"><span class="nav-icon">📊</span>Reports</button>
+   <button data-tab="security"><span class="nav-icon">🔐</span>Password</button>
+  </nav>
+  <div class="side-foot">Healthy Farm...<br>Happy Future...<br>— KISHAN FARMING PGM</div>
+ </aside>
 
- <div class="panel">
-  <div class="row">
+ <div class="main-area">
+  <div class="panel app-head">
    <div>
-    <b id="welcome">Welcome Admin</b>
+    <button class="mobile-menu" id="mobileMenuBtn" type="button">☰ Menu</button>
+    <div style="margin-top:8px"><b id="welcome">Welcome Admin</b></div>
     <div class="muted" id="role">Administrator</div>
    </div>
    <button class="secondary" id="logoutBtn">Logout</button>
   </div>
 
-  <div class="grid" style="margin-top:14px">
-   <div class="metric">
-    <span>कुल आय</span>
-    <strong id="incomeTotal">₹0</strong>
-   </div>
-   <div class="metric">
-    <span>कुल खर्च</span>
-    <strong id="expenseTotal">₹0</strong>
-   </div>
-   <div class="metric">
-    <span>शेष राशि</span>
-    <strong id="balanceTotal">₹0</strong>
-   </div>
-   <div class="metric">
-    <span>कुल पक्षी (नेट)</span>
-    <strong id="birdTotal">0</strong>
-   </div>
-  </div>
- </div>
-
- <nav class="tabs">
-  <button class="active" data-tab="dashboard">Dashboard</button>
-  <button data-tab="accounts">Accounts</button>
-  <button data-tab="staff">Staff Salary</button>
-  <button data-tab="birds">Bird Stock</button>
-  <button data-tab="feed">Feed Stock</button>
-  <button data-tab="mortality">Mortality</button>
-  <button data-tab="records">Reports</button>
-  <button data-tab="partners">Partners</button>
-  <button data-tab="security">Password</button>
- </nav>
-
- <section id="dashboard" class="panel tab">
-  <h2>Farm Overview</h2>
-  <div class="two">
-   <div>
-    <h3 class="small">हाल के Financial Records</h3>
-    <div id="recentTransactions"></div>
-   </div>
-   <div>
-    <h3 class="small">हाल की Farm Activities</h3>
-    <div id="recentActivities"></div>
-   </div>
-  </div>
- </section>
-
- <section id="accounts" class="panel tab hidden">
-  <h2>Income / Expense / Partner Investment</h2>
-  <div class="two">
-   <div>
-    <label>Entry Type</label>
-    <select id="type">
-     <option value="income">Income</option>
-     <option value="expense">Expense</option>
-     <option value="investment">Partner Investment</option>
-    </select>
-   </div>
-   <div>
-    <label>Date</label>
-    <input id="date" type="date">
-   </div>
-   <div>
-    <label>Amount (₹)</label>
-    <input id="amount" type="number" min="1" step="0.01">
-   </div>
-   <div>
-    <label>Category</label>
-    <select id="category">
-     <option>Bird Sale</option>
-     <option>Duck Sale</option>
-     <option>Feed</option>
-     <option>Medicine</option>
-     <option>Labour</option>
-     <option>Electricity</option>
-     <option>Transport</option>
-     <option>Repair</option>
-     <option>Other</option>
-    </select>
+  <div class="panel">
+   <div class="grid">
+    <div class="metric"><span>कुल आय</span><strong id="incomeTotal">₹0</strong></div>
+    <div class="metric"><span>कुल खर्च</span><strong id="expenseTotal">₹0</strong></div>
+    <div class="metric"><span>शेष राशि</span><strong id="balanceTotal">₹0</strong></div>
+    <div class="metric"><span>कुल पक्षी (नेट)</span><strong id="birdTotal">0</strong></div>
    </div>
   </div>
 
-  <label>Partner / Paid by</label>
-  <select id="partner">
-   <option value="mukesh.admin">Mukesh Kumar Pandey</option>
-   <option value="gaurav">Gaurav Kumar</option>
-   <option value="prem">Prem Shanker Prashad Singh</option>
-   <option value="gauri">Gauri Shanker Prashad Singh</option>
-  </select>
-
-  <label>Payment Method</label>
-  <select id="method">
-   <option>Cash</option>
-   <option>UPI</option>
-   <option>Bank</option>
-   <option>Other</option>
-  </select>
-
-  <label>Details</label>
-  <textarea id="notes"></textarea>
-  <button id="saveEntry">Entry Save करें</button>
-  <p id="entryMsg" class="small"></p>
- </section>
-
- <section id="staff" class="panel tab hidden">
-  <h2>Staff Salary Payment</h2>
-  <div class="two">
-   <div><label>Staff Name</label><input id="staffName" placeholder="कर्मचारी का नाम"></div>
-   <div><label>Salary Amount (₹)</label><input id="salaryAmount" type="number" min="1"></div>
-   <div><label>Payment Date</label><input id="salaryDate" type="date"></div>
-   <div><label>Payment Month</label><input id="salaryMonth" type="month"></div>
-  </div>
-  <label>Payment Status</label>
-  <select id="salaryStatus">
-   <option value="paid">Paid</option>
-   <option value="pending">Pending</option>
-  </select>
-  <label>Details</label>
-  <input id="salaryNote" placeholder="Cash / UPI / अन्य विवरण">
-  <button id="saveSalary">Salary Record Save करें</button>
-  <p id="salaryMsg" class="small"></p>
-  <div id="salaryList"></div>
- </section>
-
- <section id="birds" class="panel tab hidden">
-  <h2>Duck & Sonali Murगी Stock</h2>
-  <div class="two">
-   <div>
-    <label>Bird Type</label>
-    <select id="birdType">
-     <option>Sonali Chicken</option>
-     <option>Duck</option>
-    </select>
+  <section id="dashboard" class="panel tab">
+   <h2>Farm Overview</h2>
+   <div class="two">
+    <div><h3 class="small">हाल के Financial Records</h3><div id="recentTransactions"></div></div>
+    <div><h3 class="small">हाल की Farm Activities</h3><div id="recentActivities"></div></div>
    </div>
-   <div>
-    <label>Movement</label>
-    <select id="birdMove">
-     <option value="in">Stock In</option>
-     <option value="out">Stock Out / Sale</option>
-    </select>
+  </section>
+
+  <section id="accounts" class="panel tab hidden">
+   <h2>Income / Expense / Partner Investment</h2>
+   <div class="two">
+    <div><label>Entry Type</label><select id="type"><option value="income">Income</option><option value="expense">Expense</option><option value="investment">Partner Investment</option></select></div>
+    <div><label>Date</label><input id="date" type="date"></div>
+    <div><label>Amount (₹)</label><input id="amount" type="number" min="1" step="0.01"></div>
+    <div><label>Category</label><select id="category"><option>Bird Sale</option><option>Duck Sale</option><option>Feed</option><option>Medicine</option><option>Labour</option><option>Electricity</option><option>Transport</option><option>Repair</option><option>Other</option></select></div>
    </div>
-   <div><label>Quantity</label><input id="birdQty" type="number" min="1"></div>
-   <div><label>Date</label><input id="birdDate" type="date"></div>
-  </div>
-  <label>Details</label>
-  <input id="birdNote">
-  <button id="saveBird">Stock Save करें</button>
-  <p id="birdMsg" class="small"></p>
-  <div id="birdList"></div>
- </section>
+   <label>Partner / Paid by</label>
+   <select id="partner">
+    <option value="admin">Mukesh Kumar Pandey</option>
+    <option value="gaurav">Gaurav Kumar</option>
+    <option value="prem">Prem Shanker Prashad Singh</option>
+    <option value="gauri">Gauri Shanker Prashad Singh</option>
+   </select>
+   <label>Payment Method</label><select id="method"><option>Cash</option><option>UPI</option><option>Bank</option><option>Other</option></select>
+   <label>Details</label><textarea id="notes"></textarea>
+   <button id="saveEntry">Entry Save करें</button><p id="entryMsg" class="small"></p>
+  </section>
 
- <section id="feed" class="panel tab hidden">
-  <h2>Feed Stock Management</h2>
-  <div class="two">
-   <div><label>Feed Type</label><input id="feedType" placeholder="जैसे Poultry Feed"></div>
-   <div>
-    <label>Movement</label>
-    <select id="feedMove">
-     <option value="in">Feed Received</option>
-     <option value="out">Feed Used</option>
-    </select>
+  <section id="staff" class="panel tab hidden">
+   <h2>Staff Salary Payment</h2>
+   <div class="two">
+    <div><label>Staff Name</label><input id="staffName" placeholder="कर्मचारी का नाम"></div>
+    <div><label>Salary Amount (₹)</label><input id="salaryAmount" type="number" min="1"></div>
+    <div><label>Payment Date</label><input id="salaryDate" type="date"></div>
+    <div><label>Payment Month</label><input id="salaryMonth" type="month"></div>
    </div>
-   <div><label>Quantity (Kg)</label><input id="feedQty" type="number" min="0.1" step="0.1"></div>
-   <div><label>Date</label><input id="feedDate" type="date"></div>
-  </div>
-  <label>Details / Supplier</label>
-  <input id="feedNote">
-  <button id="saveFeed">Feed Record Save करें</button>
-  <p id="feedMsg" class="small"></p>
-  <div id="feedList"></div>
- </section>
+   <label>Payment Status</label><select id="salaryStatus"><option value="paid">Paid</option><option value="pending">Pending</option></select>
+   <label>Details</label><input id="salaryNote" placeholder="Cash / UPI / अन्य विवरण">
+   <button id="saveSalary">Salary Record Save करें</button><p id="salaryMsg" class="small"></p><div id="salaryList"></div>
+  </section>
 
- <section id="mortality" class="panel tab hidden">
-  <h2>Bird Mortality Record</h2>
-  <div class="two">
-   <div>
-    <label>Bird Type</label>
-    <select id="mortType">
-     <option>Sonali Chicken</option>
-     <option>Duck</option>
-    </select>
+  <section id="birds" class="panel tab hidden">
+   <h2>Duck & Sonali Murgi Stock</h2>
+   <div class="two">
+    <div><label>Bird Type</label><select id="birdType"><option>Sonali Chicken</option><option>Duck</option></select></div>
+    <div><label>Movement</label><select id="birdMove"><option value="in">Stock In</option><option value="out">Stock Out / Sale</option></select></div>
+    <div><label>Quantity</label><input id="birdQty" type="number" min="1"></div>
+    <div><label>Date</label><input id="birdDate" type="date"></div>
    </div>
-   <div><label>Quantity</label><input id="mortQty" type="number" min="1"></div>
-   <div><label>Date</label><input id="mortDate" type="date"></div>
-   <div><label>Reason</label><input id="mortReason" placeholder="बीमारी / अन्य"></div>
-  </div>
-  <button id="saveMort">Mortality Save करें</button>
-  <p id="mortMsg" class="small"></p>
-  <div id="mortList"></div>
- </section>
+   <label>Details</label><input id="birdNote"><button id="saveBird">Stock Save करें</button><p id="birdMsg" class="small"></p><div id="birdList"></div>
+  </section>
 
- <section id="records" class="panel tab hidden">
-  <h2>Financial Reports</h2>
-  <div class="row">
-   <span>कुल Financial Entries</span>
-   <b id="recordCount">0</b>
-  </div>
-  <div id="recordList"></div>
- </section>
+  <section id="feed" class="panel tab hidden">
+   <h2>Feed Stock Management</h2>
+   <div class="two">
+    <div><label>Feed Type</label><input id="feedType" placeholder="जैसे Poultry Feed"></div>
+    <div><label>Movement</label><select id="feedMove"><option value="in">Feed Received</option><option value="out">Feed Used</option></select></div>
+    <div><label>Quantity (Kg)</label><input id="feedQty" type="number" min="0.1" step="0.1"></div>
+    <div><label>Date</label><input id="feedDate" type="date"></div>
+   </div>
+   <label>Details / Supplier</label><input id="feedNote"><button id="saveFeed">Feed Record Save करें</button><p id="feedMsg" class="small"></p><div id="feedList"></div>
+  </section>
 
- <section id="partners" class="panel tab hidden">
-  <h2>Partner Investment Summary</h2>
-  <div id="partnerList"></div>
- </section>
+  <section id="mortality" class="panel tab hidden">
+   <h2>Bird Mortality Record</h2>
+   <div class="two">
+    <div><label>Bird Type</label><select id="mortType"><option>Sonali Chicken</option><option>Duck</option></select></div>
+    <div><label>Quantity</label><input id="mortQty" type="number" min="1"></div>
+    <div><label>Date</label><input id="mortDate" type="date"></div>
+    <div><label>Reason</label><input id="mortReason" placeholder="बीमारी / अन्य"></div>
+   </div>
+   <button id="saveMort">Mortality Save करें</button><p id="mortMsg" class="small"></p><div id="mortList"></div>
+  </section>
 
- <section id="security" class="panel tab hidden">
-  <h2>Password बदलें</h2>
-  <label>Current Password</label>
-  <input id="oldPass" type="password">
-  <label>New Password (कम से कम 8 अक्षर)</label>
-  <input id="newPass" type="password">
-  <button id="changePass">Password बदलें</button>
-  <p id="passMsg" class="small"></p>
- </section>
-
- <div class="notice">
-  यह शुरुआती संस्करण है। असली हिसाब डालने से पहले टेस्ट करें।
+  <section id="records" class="panel tab hidden">
+   <h2>Financial Reports</h2><div class="row"><span>कुल Financial Entries</span><b id="recordCount">0</b></div><div id="recordList"></div>
+  </section>
+  <section id="partners" class="panel tab hidden"><h2>Partner Investment Summary</h2><div id="partnerList"></div></section>
+  <section id="security" class="panel tab hidden">
+   <h2>Password बदलें</h2><label>Current Password</label><input id="oldPass" type="password">
+   <label>New Password (कम से कम 8 अक्षर)</label><input id="newPass" type="password">
+   <button id="changePass">Password बदलें</button><p id="passMsg" class="small"></p>
+  </section>
+  <div class="notice">यह शुरुआती संस्करण है। असली हिसाब डालने से पहले टेस्ट करें।</div>
  </div>
 </section>
-</main>
 
+<script>
+document.getElementById('mobileMenuBtn').addEventListener('click',function(){
+ document.getElementById('app').classList.toggle('sidebar-open');
+});
+document.querySelectorAll('.tabs button').forEach(function(button){
+ button.addEventListener('click',function(){
+  document.getElementById('app').classList.remove('sidebar-open');
+ });
+});
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
