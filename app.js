@@ -1,28 +1,12 @@
-
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-
 import {
-  getAuth,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-  updatePassword
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-
 import {
-  getFirestore,
-  doc,
-  getDoc,
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  orderBy,
-  serverTimestamp
+  getFirestore, doc, getDoc, collection, addDoc, getDocs,
+  query, orderBy, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-
 import { firebaseConfig } from './firebase-config.js';
 
 const fb = initializeApp(firebaseConfig);
@@ -36,19 +20,12 @@ const users = {
   prem: 'Prem Shanker Prashad Singh',
   gauri: 'Gauri Shanker Prashad Singh'
 };
-
-// Admin का पुराना Firebase Authentication Email सुरक्षित रखा गया है।
-const emailFor = username => {
-  if (username === 'admin') {
-    return 'mukesh.admin@login.kishanfarmingpgm.app';
-  }
-  return username + '@login.kishanfarmingpgm.app';
-};
+const ADMIN_EMAIL = 'mukesh.admin@login.kishanfarmingpgm.app';
+const emailFor = username => username === 'admin'
+  ? ADMIN_EMAIL : `${username}@login.kishanfarmingpgm.app`;
 
 function usernameFromEmail(email) {
-  if (email === 'mukesh.admin@login.kishanfarmingpgm.app') {
-    return 'admin';
-  }
+  if (email === ADMIN_EMAIL) return 'admin';
   return (email || '').split('@')[0];
 }
 
@@ -57,453 +34,321 @@ let profile = null;
 let transactions = [];
 let birdRows = [];
 
-const money = n =>
-  '₹' + Number(n || 0).toLocaleString('en-IN', {
-    maximumFractionDigits: 2
-  });
+const money = n => '₹' + Number(n || 0).toLocaleString('en-IN', {
+  maximumFractionDigits: 2
+});
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+}[c]));
 
-const esc = s =>
-  String(s ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[c]));
-
-function msg(id, s, ok = false) {
-  $(id).textContent = s;
-  $(id).className = 'small ' + (ok ? 'ok' : 'err');
+function msg(id, value, ok = false) {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = value;
+  el.className = 'small ' + (ok ? 'ok' : 'err');
 }
-
 function setToday(id) {
-  $(id).value = new Date().toISOString().slice(0, 10);
+  if ($(id)) $(id).value = new Date().toISOString().slice(0, 10);
+}
+['date','salaryDate','birdDate','feedDate','mortDate'].forEach(setToday);
+
+function addAdminLoginButton() {
+  if ($('adminLoginToggle')) return;
+  const topRow = $('welcome')?.closest('.row');
+  if (!topRow) return;
+  const button = document.createElement('button');
+  button.id = 'adminLoginToggle';
+  button.className = 'secondary';
+  button.textContent = 'Admin Login';
+  button.style.marginRight = '8px';
+  button.onclick = () => {
+    $('login').classList.toggle('hidden');
+    if (!$('login').classList.contains('hidden')) {
+      $('loginMsg').textContent = '';
+      $('username').focus();
+    }
+  };
+  const logout = $('logoutBtn');
+  topRow.insertBefore(button, logout);
 }
 
-['date', 'salaryDate', 'birdDate', 'feedDate', 'mortDate']
-  .forEach(setToday);
+function setPublicReadOnly() {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('welcome').textContent = 'KISHAN FARMING PGM';
+  $('role').textContent = 'Public Viewer • केवल देखने की अनुमति';
+  $('logoutBtn').classList.add('hidden');
+  addAdminLoginButton();
 
-// LOGIN
+  const writeSections = ['accounts','staff','birds','feed','mortality','security'];
+  for (const id of writeSections) {
+    const section = $(id);
+    if (!section) continue;
+    section.querySelectorAll('label,input,select,textarea,button').forEach(el => {
+      el.classList.add('hidden');
+    });
+  }
+  const securityTab = document.querySelector('.tabs button[data-tab="security"]');
+  if (securityTab) securityTab.classList.add('hidden');
+  if ($('security')) $('security').classList.add('hidden');
+
+  let notice = $('publicReadNotice');
+  if (!notice) {
+    notice = document.createElement('div');
+    notice.id = 'publicReadNotice';
+    notice.className = 'notice';
+    notice.textContent = 'यह सार्वजनिक Read-Only View है। केवल Admin रिकॉर्ड जोड़ सकता है। इस वेबसाइट पर दिखने वाला हिसाब इंटरनेट पर कोई भी देख सकता है।';
+    $('app').prepend(notice);
+  }
+}
+
+function setAdminMode(userProfile) {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('welcome').textContent = userProfile.name;
+  $('role').textContent = 'Administrator';
+  $('logoutBtn').classList.remove('hidden');
+  $('adminLoginToggle')?.classList.add('hidden');
+  $('publicReadNotice')?.classList.add('hidden');
+
+  const writeSections = ['accounts','staff','birds','feed','mortality','security'];
+  for (const id of writeSections) {
+    const section = $(id);
+    if (!section) continue;
+    section.querySelectorAll('label,input,select,textarea,button').forEach(el => {
+      el.classList.remove('hidden');
+    });
+  }
+  const securityTab = document.querySelector('.tabs button[data-tab="security"]');
+  if (securityTab) securityTab.classList.remove('hidden');
+
+  if ($('partner')) {
+    $('partner').value = 'admin';
+    $('partner').disabled = false;
+  }
+}
+
 $('loginBtn').onclick = async () => {
-  const u = $('username').value.trim().toLowerCase();
-  const p = $('password').value;
-
-  if (!users[u] || !p) {
-    msg('loginMsg', 'Username या Password जाँचें।');
+  const username = $('username').value.trim().toLowerCase();
+  const password = $('password').value;
+  if (username !== 'admin' || !password) {
+    msg('loginMsg', 'केवल Admin Username और Password से लॉगिन कर सकते हैं।');
     return;
   }
-
   try {
-    await signInWithEmailAndPassword(auth, emailFor(u), p);
+    await signInWithEmailAndPassword(auth, emailFor('admin'), password);
   } catch (e) {
     console.error(e);
-    msg('loginMsg', 'Login नहीं हुआ। Username और Password जाँचें।');
+    msg('loginMsg', 'Admin Login नहीं हुआ। Username और Password जाँचें।');
   }
 };
 
-// LOGOUT
-$('logoutBtn').onclick = () => signOut(auth);
+$('logoutBtn').onclick = async () => {
+  await signOut(auth);
+};
 
-// TABS
-document.querySelectorAll('.tabs button').forEach(b => {
-  b.onclick = () => {
-    document.querySelectorAll('.tabs button')
-      .forEach(x => x.classList.toggle('active', x === b));
-
-    document.querySelectorAll('.tab')
-      .forEach(x => x.classList.toggle('hidden', x.id !== b.dataset.tab));
+document.querySelectorAll('.tabs button').forEach(button => {
+  button.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(item =>
+      item.classList.toggle('active', item === button)
+    );
+    document.querySelectorAll('.tab').forEach(section =>
+      section.classList.toggle('hidden', section.id !== button.dataset.tab)
+    );
   };
 });
 
-// AUTHENTICATION AND PROFILE CHECK
 onAuthStateChanged(auth, async user => {
   current = user;
-
   if (!user) {
     profile = null;
-    $('login').classList.remove('hidden');
-    $('app').classList.add('hidden');
+    setPublicReadOnly();
+    try {
+      await refresh();
+    } catch (e) {
+      console.error(e);
+      msg('loginMsg', 'डेटा लोड नहीं हुआ। Firestore Rules जाँचें: ' + e.message);
+    }
     return;
   }
 
   try {
     const username = usernameFromEmail(user.email);
-
-    if (!users[username]) {
-      throw Error('यह Username अधिकृत नहीं है।');
-    }
+    if (username !== 'admin') throw Error('इस ऐप में केवल Admin लॉगिन कर सकता है।');
 
     const snap = await getDoc(doc(db, 'users', user.uid));
-
-    if (!snap.exists()) {
-      throw Error('इस Firebase UID का users profile नहीं मिला।');
-    }
+    if (!snap.exists()) throw Error('Admin UID का users profile नहीं मिला।');
 
     profile = snap.data();
-
-    if (!profile.name || profile.name !== users[username]) {
-      throw Error('Firebase profile का नाम सही नहीं है।');
+    if (profile.name !== users.admin ||
+        profile.username !== 'admin' ||
+        profile.role !== 'admin') {
+      throw Error('Admin का Firestore Profile सही नहीं है।');
     }
 
-    if (
-      !profile.username ||
-      profile.username.toLowerCase() !== username
-    ) {
-      throw Error('Firestore Username और Login Username मेल नहीं खाते।');
-    }
-
-    if (username === 'admin' && profile.role !== 'admin') {
-      throw Error('Admin की भूमिका Firestore में सही नहीं है।');
-    }
-
-    if (username !== 'admin' && profile.role !== 'partner') {
-      throw Error('इस अकाउंट को Partner access नहीं मिला।');
-    }
-
-    $('login').classList.add('hidden');
-    $('app').classList.remove('hidden');
-
-    $('welcome').textContent = profile.name;
-    $('role').textContent =
-      profile.role === 'admin' ? 'Administrator' : 'Partner';
-
-    $('partner').value = username;
-    $('partner').disabled = profile.role !== 'admin';
-
+    setAdminMode(profile);
     await refresh();
-
   } catch (e) {
     console.error(e);
     await signOut(auth);
-    msg('loginMsg', e.message || 'Profile जाँच में समस्या आई।');
+    setPublicReadOnly();
+    msg('loginMsg', e.message || 'Admin profile जाँच में समस्या आई।');
   }
 });
 
-// ADD RECORD
-async function addRecord(name, data, msgId) {
+async function addRecord(collectionName, data, messageId) {
+  if (!current || !profile || profile.role !== 'admin') {
+    msg(messageId, 'केवल Admin नई एंट्री कर सकता है।');
+    return false;
+  }
   try {
-    await addDoc(collection(db, name), {
+    await addDoc(collection(db, collectionName), {
       ...data,
       createdBy: current.uid,
       createdByName: profile.name,
       createdAt: serverTimestamp()
     });
-
-    msg(msgId, 'रिकॉर्ड सुरक्षित हो गया।', true);
+    msg(messageId, 'रिकॉर्ड सुरक्षित हो गया।', true);
     await refresh();
     return true;
-
   } catch (e) {
     console.error(e);
-    msg(msgId, 'Save नहीं हुआ: ' + e.message);
+    msg(messageId, 'Save नहीं हुआ: ' + e.message);
     return false;
   }
 }
 
-// ACCOUNTS
 $('saveEntry').onclick = async () => {
   const amount = Number($('amount').value);
-
-  if (!(amount > 0)) {
-    msg('entryMsg', 'सही राशि डालें।');
-    return;
-  }
-
+  if (!(amount > 0)) return msg('entryMsg', 'सही राशि डालें।');
   const ok = await addRecord('transactions', {
-    type: $('type').value,
-    amount,
-    category: $('category').value,
-    date: $('date').value,
-    partner: $('partner').value,
-    method: $('method').value,
-    notes: $('notes').value
+    type: $('type').value, amount, category: $('category').value,
+    date: $('date').value, partner: $('partner').value,
+    method: $('method').value, notes: $('notes').value
   }, 'entryMsg');
-
-  if (ok) {
-    $('amount').value = '';
-    $('notes').value = '';
-  }
+  if (ok) { $('amount').value = ''; $('notes').value = ''; }
 };
 
-// STAFF SALARY
 $('saveSalary').onclick = async () => {
   const amount = Number($('salaryAmount').value);
   const name = $('staffName').value.trim();
-
-  if (!name || !(amount > 0)) {
-    msg('salaryMsg', 'Staff का नाम और सही Salary Amount भरें।');
-    return;
-  }
-
+  if (!name || !(amount > 0)) return msg('salaryMsg', 'Staff का नाम और सही Salary Amount भरें।');
   const ok = await addRecord('staffPayments', {
-    staffName: name,
-    amount,
-    date: $('salaryDate').value,
-    month: $('salaryMonth').value,
-    status: $('salaryStatus').value,
+    staffName: name, amount, date: $('salaryDate').value,
+    month: $('salaryMonth').value, status: $('salaryStatus').value,
     notes: $('salaryNote').value
   }, 'salaryMsg');
-
-  if (ok) {
-    $('salaryAmount').value = '';
-    $('salaryNote').value = '';
-  }
+  if (ok) { $('salaryAmount').value = ''; $('salaryNote').value = ''; }
 };
 
-// BIRD STOCK
 $('saveBird').onclick = async () => {
   const quantity = Number($('birdQty').value);
-
-  if (!(quantity > 0)) {
-    msg('birdMsg', 'Quantity डालें।');
-    return;
-  }
-
+  if (!(quantity > 0)) return msg('birdMsg', 'Quantity डालें।');
   const ok = await addRecord('birdStock', {
-    birdType: $('birdType').value,
-    movement: $('birdMove').value,
-    quantity,
-    date: $('birdDate').value,
-    notes: $('birdNote').value
+    birdType: $('birdType').value, movement: $('birdMove').value,
+    quantity, date: $('birdDate').value, notes: $('birdNote').value
   }, 'birdMsg');
-
-  if (ok) {
-    $('birdQty').value = '';
-    $('birdNote').value = '';
-  }
+  if (ok) { $('birdQty').value = ''; $('birdNote').value = ''; }
 };
 
-// FEED STOCK
 $('saveFeed').onclick = async () => {
   const quantity = Number($('feedQty').value);
   const type = $('feedType').value.trim();
-
-  if (!type || !(quantity > 0)) {
-    msg('feedMsg', 'Feed Type और सही Quantity भरें।');
-    return;
-  }
-
+  if (!type || !(quantity > 0)) return msg('feedMsg', 'Feed Type और सही Quantity भरें।');
   const ok = await addRecord('feedStock', {
-    feedType: type,
-    movement: $('feedMove').value,
-    quantity,
-    date: $('feedDate').value,
-    notes: $('feedNote').value
+    feedType: type, movement: $('feedMove').value, quantity,
+    date: $('feedDate').value, notes: $('feedNote').value
   }, 'feedMsg');
-
-  if (ok) {
-    $('feedQty').value = '';
-    $('feedNote').value = '';
-  }
+  if (ok) { $('feedQty').value = ''; $('feedNote').value = ''; }
 };
 
-// MORTALITY
 $('saveMort').onclick = async () => {
   const quantity = Number($('mortQty').value);
-
-  if (!(quantity > 0)) {
-    msg('mortMsg', 'Quantity डालें।');
-    return;
-  }
-
+  if (!(quantity > 0)) return msg('mortMsg', 'Quantity डालें।');
   const ok = await addRecord('mortality', {
-    birdType: $('mortType').value,
-    quantity,
-    date: $('mortDate').value,
-    reason: $('mortReason').value
+    birdType: $('mortType').value, quantity,
+    date: $('mortDate').value, reason: $('mortReason').value
   }, 'mortMsg');
-
-  if (ok) {
-    $('mortQty').value = '';
-    $('mortReason').value = '';
-  }
+  if (ok) { $('mortQty').value = ''; $('mortReason').value = ''; }
 };
 
-// CHANGE PASSWORD
 $('changePass').onclick = async () => {
-  const old = $('oldPass').value;
-  const nw = $('newPass').value;
-
-  if (nw.length < 8) {
-    msg('passMsg', 'नया Password कम से कम 8 अक्षर का रखें।');
-    return;
-  }
-
+  if (!current || profile?.role !== 'admin') return;
+  const oldPassword = $('oldPass').value;
+  const newPassword = $('newPass').value;
+  if (newPassword.length < 8) return msg('passMsg', 'नया Password कम से कम 8 अक्षर का रखें।');
   try {
-    const cred = EmailAuthProvider.credential(current.email, old);
-
-    await reauthenticateWithCredential(current, cred);
-    await updatePassword(current, nw);
-
+    const credential = EmailAuthProvider.credential(current.email, oldPassword);
+    await reauthenticateWithCredential(current, credential);
+    await updatePassword(current, newPassword);
     $('oldPass').value = '';
     $('newPass').value = '';
-
     msg('passMsg', 'Password बदल गया।', true);
-
   } catch (e) {
     console.error(e);
     msg('passMsg', 'Password नहीं बदला। Current Password जाँचें।');
   }
 };
 
-// READ RECORDS
-async function readRows(col) {
-  const snap = await getDocs(
-    query(collection(db, col), orderBy('createdAt', 'desc'))
+async function readRows(collectionName) {
+  const snapshot = await getDocs(
+    query(collection(db, collectionName), orderBy('createdAt', 'desc'))
   );
-
-  return snap.docs.map(d => ({
-    id: d.id,
-    ...d.data()
-  }));
+  return snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
 }
-
 function rowsHTML(rows, render, empty = 'अभी कोई रिकॉर्ड नहीं है।') {
-  return rows.length
-    ? rows.map(render).join('')
-    : `<p class="muted">${empty}</p>`;
+  return rows.length ? rows.map(render).join('') : `<p class="muted">${empty}</p>`;
 }
 
-// REFRESH DASHBOARD
 async function refresh() {
-  transactions = await readRows('transactions');
+  const [transactionRows, birds, salaries, feeds, deaths] = await Promise.all([
+    readRows('transactions'), readRows('birdStock'),
+    readRows('staffPayments'), readRows('feedStock'), readRows('mortality')
+  ]);
+  transactions = transactionRows;
+  birdRows = birds;
 
-  let inc = 0;
-  let exp = 0;
-
-  transactions.forEach(x => {
-    if (x.type === 'income' || x.type === 'investment') {
-      inc += Number(x.amount || 0);
-    }
-
-    if (x.type === 'expense') {
-      exp += Number(x.amount || 0);
-    }
+  let income = 0, expense = 0;
+  transactions.forEach(row => {
+    if (row.type === 'income' || row.type === 'investment') income += Number(row.amount || 0);
+    if (row.type === 'expense') expense += Number(row.amount || 0);
   });
-
-  $('incomeTotal').textContent = money(inc);
-  $('expenseTotal').textContent = money(exp);
-  $('balanceTotal').textContent = money(inc - exp);
+  $('incomeTotal').textContent = money(income);
+  $('expenseTotal').textContent = money(expense);
+  $('balanceTotal').textContent = money(income - expense);
   $('recordCount').textContent = transactions.length;
 
-  $('recordList').innerHTML = rowsHTML(
-    transactions,
-    x => `
-      <div class="row record">
-        <div>
-          <b>${esc(x.category)}</b>
-          <div class="muted">${esc(x.date)} • ${esc(x.partner)}</div>
-        </div>
-        <b>${x.type === 'expense' ? '−' : '+'}${money(x.amount)}</b>
-      </div>
-    `
-  );
-
-  $('recentTransactions').innerHTML = rowsHTML(
-    transactions.slice(0, 5),
-    x => `
-      <div class="row">
-        <span>${esc(x.category)}
-          <small class="muted"> • ${esc(x.date)}</small>
-        </span>
-        <b>${money(x.amount)}</b>
-      </div>
-    `
-  );
-
-  birdRows = await readRows('birdStock');
-
-  let birds = 0;
-
-  birdRows.forEach(x => {
-    birds += (x.movement === 'in' ? 1 : -1) * Number(x.quantity || 0);
-  });
-
-  $('birdTotal').textContent = birds;
-
-  $('birdList').innerHTML = rowsHTML(
-    birdRows,
-    x => `
-      <div class="row">
-        <span>${esc(x.birdType)}
-          <small class="muted"> • ${esc(x.date || '')}</small>
-        </span>
-        <b>${x.movement === 'in' ? '+' : '−'}${x.quantity}</b>
-      </div>
-    `
-  );
-
-  const [salaries, feeds, morts] = await Promise.all([
-    readRows('staffPayments'),
-    readRows('feedStock'),
-    readRows('mortality')
-  ]);
-
-  $('salaryList').innerHTML = rowsHTML(
-    salaries,
-    x => `
-      <div class="row">
-        <span>${esc(x.staffName)}
-          <small class="muted"> • ${esc(x.month || x.date)} • ${esc(x.status)}</small>
-        </span>
-        <b>${money(x.amount)}</b>
-      </div>
-    `
-  );
-
-  $('feedList').innerHTML = rowsHTML(
-    feeds,
-    x => `
-      <div class="row">
-        <span>${esc(x.feedType)}
-          <small class="muted"> • ${esc(x.date)}</small>
-        </span>
-        <b>${x.movement === 'in' ? '+' : '−'}${x.quantity} kg</b>
-      </div>
-    `
-  );
-
-  $('mortList').innerHTML = rowsHTML(
-    morts,
-    x => `
-      <div class="row">
-        <span>${esc(x.birdType)}
-          <small class="muted"> • ${esc(x.date)} • ${esc(x.reason || '')}</small>
-        </span>
-        <b>${x.quantity}</b>
-      </div>
-    `
-  );
+  $('recordList').innerHTML = rowsHTML(transactions, row => `
+    <div class="row record">
+      <div><b>${esc(row.category)}</b><div class="muted">${esc(row.date)} • ${esc(row.partner)}</div></div>
+      <b>${row.type === 'expense' ? '−' : '+'}${money(row.amount)}</b>
+    </div>`);
+  $('recentTransactions').innerHTML = rowsHTML(transactions.slice(0, 5), row => `
+    <div class="row"><span>${esc(row.category)}<small class="muted"> • ${esc(row.date)}</small></span><b>${money(row.amount)}</b></div>`);
+  $('birdTotal').textContent = birds.reduce((sum, row) =>
+    sum + (row.movement === 'in' ? 1 : -1) * Number(row.quantity || 0), 0);
+  $('birdList').innerHTML = rowsHTML(birds, row => `
+    <div class="row"><span>${esc(row.birdType)}<small class="muted"> • ${esc(row.date || '')}</small></span><b>${row.movement === 'in' ? '+' : '−'}${row.quantity}</b></div>`);
+  $('salaryList').innerHTML = rowsHTML(salaries, row => `
+    <div class="row"><span>${esc(row.staffName)}<small class="muted"> • ${esc(row.month || row.date)} • ${esc(row.status)}</small></span><b>${money(row.amount)}</b></div>`);
+  $('feedList').innerHTML = rowsHTML(feeds, row => `
+    <div class="row"><span>${esc(row.feedType)}<small class="muted"> • ${esc(row.date)}</small></span><b>${row.movement === 'in' ? '+' : '−'}${row.quantity} kg</b></div>`);
+  $('mortList').innerHTML = rowsHTML(deaths, row => `
+    <div class="row"><span>${esc(row.birdType)}<small class="muted"> • ${esc(row.date)} • ${esc(row.reason || '')}</small></span><b>${row.quantity}</b></div>`);
 
   const activities = [
-    ...salaries.map(x => ({...x, kind: 'Staff Salary'})),
-    ...feeds.map(x => ({...x, kind: 'Feed Stock'})),
-    ...morts.map(x => ({...x, kind: 'Mortality'})),
-    ...birdRows.map(x => ({...x, kind: 'Bird Stock'}))
+    ...salaries.map(row => ({...row, kind:'Staff Salary'})),
+    ...feeds.map(row => ({...row, kind:'Feed Stock'})),
+    ...deaths.map(row => ({...row, kind:'Mortality'})),
+    ...birds.map(row => ({...row, kind:'Bird Stock'}))
   ];
+  $('recentActivities').innerHTML = rowsHTML(activities.slice(0, 8), row => `
+    <div class="row"><span>${esc(row.kind)}<small class="muted"> • ${esc(row.date || '')}</small></span><b>${esc(row.staffName || row.feedType || row.birdType || 'Record')}</b></div>`);
 
-  $('recentActivities').innerHTML = rowsHTML(
-    activities.slice(0, 8),
-    x => `
-      <div class="row">
-        <span>${esc(x.kind)}
-          <small class="muted"> • ${esc(x.date || '')}</small>
-        </span>
-        <b>${esc(x.staffName || x.feedType || x.birdType || 'Record')}</b>
-      </div>
-    `
-  );
-
-  $('partnerList').innerHTML = Object.entries(users).map(([u, n]) => {
-    const total = transactions
-      .filter(x => x.partner === u && x.type === 'investment')
-      .reduce((a, x) => a + Number(x.amount || 0), 0);
-
-    return `
-      <div class="row">
-        <b>${esc(n)}</b>
-        <span>${money(total)}</span>
-      </div>
-    `;
+  $('partnerList').innerHTML = Object.entries(users).map(([username, name]) => {
+    const total = transactions.filter(row =>
+      row.partner === username && row.type === 'investment'
+    ).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    return `<div class="row"><b>${esc(name)}</b><span>${money(total)}</span></div>`;
   }).join('');
 }
