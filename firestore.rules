@@ -1,19 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
-    function partner() { return signedIn() && userDoc().exists() && userDoc().data.role in ['admin', 'partner']; }
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == 'admin';
+    }
+
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || (userDoc().exists() && userDoc().data.role == 'admin'));
+      // Admin apna profile padh sakta hai; public ko users collection nahi dikhegi.
+      allow read: if signedIn() && request.auth.uid == uid;
       allow create, update, delete: if false;
     }
+
     match /{collectionName}/{recordId} {
-      allow read: if partner() && collectionName in ['transactions','birdStock','staffPayments','feedStock','mortality'];
-      allow create: if partner()
-        && collectionName in ['transactions','birdStock','staffPayments','feedStock','mortality']
+      // WARNING: in collections ka saara data internet par public read hoga.
+      allow read: if collectionName in [
+        'transactions', 'birdStock', 'staffPayments', 'feedStock', 'mortality'
+      ];
+
+      // Sirf authenticated Admin nayi entry bana sakta hai.
+      allow create: if isAdmin()
+        && collectionName in [
+          'transactions', 'birdStock', 'staffPayments', 'feedStock', 'mortality'
+        ]
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt is timestamp;
+
+      // Update/Delete फिलहाल बंद रहेंगे.
       allow update, delete: if false;
     }
   }
